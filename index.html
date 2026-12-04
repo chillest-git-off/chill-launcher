@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>About:Blank Launcher</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Tiny5&display=swap');
+
+    :root {
+        --background: #06384b;
+        --dark-bg: #042532;
+        --orange: #ff8c00;
+        --yellow: #ffb000;
+        --dim-orange: rgba(255, 140, 0, 0.35);
+        --red: #ff5555;
+        --dim-red: rgba(255, 85, 85, 0.25);
+    }
+
+    * {
+        box-sizing: border-box;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+      background: var(--background);
+      color: var(--orange);
+      font-family: "Tiny5", monospace;
+    }
+
+    .launcher-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      padding: 32px;
+      border: 4px solid var(--orange);
+      border-radius: 14px;
+      background: var(--background);
+      width: 100%;
+      max-width: 480px;
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 2.2rem;
+      font-weight: 400;
+      color: var(--orange);
+    }
+
+    .channel-picker {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+      width: 100%;
+    }
+
+    .channel-picker label {
+      font-size: 1.1rem;
+      color: var(--yellow);
+    }
+
+    select {
+      width: 100%;
+      padding: 8px 12px;
+      font-family: inherit;
+      font-size: 1.15rem;
+      color: var(--orange);
+      background-color: var(--background);
+      border: 3px solid var(--orange);
+      border-radius: 10px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    select:focus {
+      border-color: var(--yellow);
+      color: var(--yellow);
+    }
+
+    button {
+      padding: 14px 28px;
+      font-size: 1.8rem;
+      color: var(--orange);
+      background-color: var(--background);
+      border: 4px solid var(--orange);
+      border-radius: 14px;
+      cursor: pointer;
+      font-family: inherit;
+      width: 100%;
+      transition: all 0.2s ease;
+    }
+
+    button:hover:not(:disabled) {
+      color: var(--yellow);
+      border-color: var(--yellow);
+    }
+
+    button:disabled {
+      border-color: var(--dim-orange);
+      color: var(--dim-orange);
+      cursor: not-allowed;
+    }
+
+    .reload-versions-button {
+      padding: 8px 12px;
+      font-size: 1.1rem;
+    }
+
+    .sync-status {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 1.25rem;
+      color: var(--yellow);
+      min-height: 24px;
+    }
+
+    .sync-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background-color: var(--yellow);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .syncing .sync-dot {
+      animation: pulse 1.2s infinite ease-in-out;
+    }
+
+    .ready .sync-dot {
+      background-color: #55ff55;
+    }
+
+    .error .sync-dot {
+      background-color: var(--red);
+    }
+
+    .error {
+      color: var(--red);
+    }
+
+    /* Detailed Error Panel */
+    .error-details {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+      padding: 14px;
+      border: 3px solid var(--red);
+      border-radius: 10px;
+      background-color: var(--dark-bg);
+      color: var(--red);
+      text-align: left;
+    }
+
+    .error-details.visible {
+      display: flex;
+    }
+
+    .error-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 2px solid var(--dim-red);
+      padding-bottom: 6px;
+    }
+
+    .error-title {
+      font-size: 1.1rem;
+      color: var(--red);
+    }
+
+    .copy-error-btn {
+      width: auto;
+      padding: 4px 10px;
+      font-size: 0.9rem;
+      border: 2px solid var(--red);
+      border-radius: 6px;
+      color: var(--red);
+      background: transparent;
+    }
+
+    .copy-error-btn:hover:not(:disabled) {
+      color: var(--yellow);
+      border-color: var(--yellow);
+    }
+
+    .error-log {
+      margin: 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.78rem;
+      line-height: 1.4;
+      color: #ff9999;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.2; transform: scale(0.8); }
+      50% { opacity: 1; transform: scale(1.2); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="launcher-card">
+    <h1>Chillest Website</h1>
+    
+    <div class="channel-picker">
+      <label for="channelSelect">Version Source:</label>
+      <select id="channelSelect" disabled>
+        <option value="">Loading versions...</option>
+      </select>
+      <button id="reloadVersionsBtn" class="reload-versions-button" type="button" aria-label="Reload available versions">Reload versions</button>
+    </div>
+
+    <div class="channel-picker">
+      <label for="launchModeSelect">Launch Mode:</label>
+      <select id="launchModeSelect">
+        <option value="blank">New Tab (about:blank)</option>
+        <option value="current">Current Tab (Overwrite Page)</option>
+      </select>
+    </div>
+
+    <button id="launchBtn" disabled>Unavailable</button>
+
+    <div id="syncStatus" class="sync-status syncing">
+      <span class="sync-dot"></span>
+      <span id="syncText">Syncing target...</span>
+    </div>
+
+    <div id="errorDetails" class="error-details" role="alert" aria-live="polite">
+      <div class="error-header">
+        <span class="error-title">FAILURE DIAGNOSTICS</span>
+        <button id="copyErrorBtn" class="copy-error-btn" type="button">Copy Log</button>
+      </div>
+      <pre id="errorLog" class="error-log"></pre>
+    </div>
+  </div>
+
+  <script>
+    const REPO = 'CalebEGUDUDE/Chillest-Website';
+    const launchBtn = document.getElementById('launchBtn');
+    const syncStatus = document.getElementById('syncStatus');
+    const syncText = document.getElementById('syncText');
+    const channelSelect = document.getElementById('channelSelect');
+    const launchModeSelect = document.getElementById('launchModeSelect');
+    const reloadVersionsBtn = document.getElementById('reloadVersionsBtn');
+    const errorDetails = document.getElementById('errorDetails');
+    const errorLog = document.getElementById('errorLog');
+    const copyErrorBtn = document.getElementById('copyErrorBtn');
+
+    let resolvedTag = null;
+    let activeCdnLabel = '';
+    let cdnBaseUrl = '';
+    let syncRequestId = 0;
+
+    class DetailedError extends Error {
+      constructor(message, meta = {}) {
+        super(message);
+        this.name = 'DetailedError';
+        this.meta = meta;
+      }
+    }
+
+    function clearErrorDetails() {
+      errorDetails.classList.remove('visible');
+      errorLog.textContent = '';
+    }
+
+    function formatErrorReport(stage, err, extraContext = {}) {
+      const lines = [
+        `Timestamp     : ${new Date().toISOString()}`,
+        `Stage         : ${stage}`,
+        `Browser Online: ${navigator.onLine ? 'Yes' : 'No (Offline)'}`,
+        `Repository    : ${REPO}`
+      ];
+
+      if (extraContext.selectedVersion !== undefined) {
+        lines.push(`Selection     : "${extraContext.selectedVersion || '(empty)'}"`);
+      }
+      if (extraContext.launchMode) {
+        lines.push(`Launch Mode   : ${extraContext.launchMode}`);
+      }
+      if (extraContext.resolvedTag) {
+        lines.push(`Resolved Tag  : ${extraContext.resolvedTag}`);
+      }
+      if (extraContext.cdnBaseUrl) {
+        lines.push(`Active CDN    : ${extraContext.cdnBaseUrl}`);
+      }
+
+      if (err) {
+        lines.push(`Error Type    : ${err.name || 'Error'}`);
+        lines.push(`Message       : ${err.message || String(err)}`);
+
+        const meta = err.meta || {};
+        if (meta.url) lines.push(`Request URL   : ${meta.url}`);
+        if (meta.status !== undefined) {
+          lines.push(`HTTP Status   : ${meta.status} ${meta.statusText || ''}`.trim());
+        }
+        if (meta.rateLimitRemaining !== null && meta.rateLimitRemaining !== undefined) {
+          lines.push(`API RateRem   : ${meta.rateLimitRemaining}`);
+        }
+        if (meta.rateLimitReset) {
+          const resetDate = new Date(Number(meta.rateLimitReset) * 1000);
+          lines.push(`Rate Reset    : ${resetDate.toLocaleTimeString()} (${resetDate.toISOString()})`);
+        }
+        if (meta.hint) {
+          lines.push(`Likely Cause  : ${meta.hint}`);
+        }
+        if (meta.responseBody) {
+          lines.push(`Response      : ${meta.responseBody}`);
+        }
+        if (err.stack) {
+          lines.push(`\nStack Trace:\n${err.stack}`);
+        }
+      }
+
+      return lines.join('\n');
+    }
+
+    function showErrorDetails(stage, err, extraContext = {}) {
+      errorLog.textContent = formatErrorReport(stage, err, extraContext);
+      errorDetails.classList.add('visible');
+    }
+
+    function getDefaultLaunchButtonText() {
+      return launchModeSelect.value === 'current' ? 'Overwrite Tab' : 'Launch Site';
+    }
+
+    function updateSyncState(state, message, canLaunch = false, btnText = 'Unavailable') {
+      syncStatus.className = `sync-status ${state}`;
+      syncText.textContent = message;
+      launchBtn.disabled = !canLaunch;
+      launchBtn.textContent = btnText;
+
+      if (state === 'ready' || state === 'syncing') {
+        clearErrorDetails();
+      }
+    }
+
+    async function detailedFetch(url, stageLabel) {
+      let response;
+      try {
+        response = await fetch(url, { cache: 'no-store' });
+      } catch (networkErr) {
+        const hint = !navigator.onLine
+          ? 'Device appears to be offline.'
+          : 'Network error, DNS failure, CORS restriction, or firewall/school filter blocking this host.';
+        throw new DetailedError(`Network request failed during ${stageLabel}: ${networkErr.message}`, {
+          url,
+          hint
+        });
+      }
+
+      if (!response.ok) {
+        let responseBody = '';
+        try {
+          const rawText = await response.text();
+          responseBody = rawText.slice(0, 400).replace(/\s+/g, ' ').trim();
+        } catch (_) {
+          responseBody = '(unable to read response body)';
+        }
+
+        const rateLimitRemaining = response.headers.get('x-ratelimit-remaining');
+        const rateLimitReset = response.headers.get('x-ratelimit-reset');
+
+        let hint = '';
+        if (response.status === 403 && rateLimitRemaining === '0') {
+          hint = 'GitHub API unauthenticated rate limit exceeded (60 requests/hr per IP).';
+        } else if (response.status === 403) {
+          hint = 'Access forbidden (403). Possible rate limit or network block.';
+        } else if (response.status === 404) {
+          hint = 'Resource not found (404). The branch, tag, or index.html file may not exist.';
+        } else if (response.status >= 500) {
+          hint = 'Upstream server error (5xx). Try again shortly.';
+        }
+
+        throw new DetailedError(`HTTP ${response.status} (${response.statusText || 'Error'}) during ${stageLabel}`, {
+          url,
+          status: response.status,
+          statusText: response.statusText,
+          rateLimitRemaining,
+          rateLimitReset,
+          responseBody,
+          hint
+        });
+      }
+
+      return response;
+    }
+
+    copyErrorBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(errorLog.textContent);
+        const orig = copyErrorBtn.textContent;
+        copyErrorBtn.textContent = 'Copied!';
+        setTimeout(() => { copyErrorBtn.textContent = orig; }, 1500);
+      } catch (_) {
+        copyErrorBtn.textContent = 'Copy Failed';
+      }
+    });
+
+    window.addEventListener('error', (event) => {
+      showErrorDetails('Uncaught Window Error', event.error || new Error(event.message), {
+        selectedVersion: channelSelect.value,
+        launchMode: launchModeSelect.value,
+        resolvedTag,
+        cdnBaseUrl
+      });
+    });
+
+    window.addEventListener('unhandledrejection', (event) => {
+      showErrorDetails('Unhandled Promise Rejection', event.reason instanceof Error ? event.reason : new Error(String(event.reason)), {
+        selectedVersion: channelSelect.value,
+        launchMode: launchModeSelect.value,
+        resolvedTag,
+        cdnBaseUrl
+      });
+    });
+
+    // Syncs directly via tag/branch without needing api.github.com commit lookup
+    async function syncTarget() {
+      const selectedVersion = channelSelect.value;
+      const requestId = ++syncRequestId;
+      resolvedTag = null;
+      cdnBaseUrl = '';
+      activeCdnLabel = '';
+
+      updateSyncState('syncing', 'Verifying files...', false, 'Syncing...');
+
+      if (!selectedVersion) {
+        updateSyncState('error', 'No version selected', false, 'Unavailable');
+        showErrorDetails('Target Selection', new DetailedError('No valid version or branch was selected.', {
+          hint: 'Select a release or "main branch" from Version Source.'
+        }), { selectedVersion });
+        return;
+      }
+
+      const tagLabel = selectedVersion === 'main' ? 'main branch' : selectedVersion;
+
+      // Build ref variations in case tag has or lacks a 'v' prefix
+      const refVariants = selectedVersion === 'main'
+        ? ['main']
+        : Array.from(new Set([
+            selectedVersion,
+            selectedVersion.startsWith('v') ? selectedVersion.slice(1) : `v${selectedVersion}`
+          ]));
+
+      // Common folders where index.html might live
+      const subPaths = ['', 'docs/', 'public/', 'src/', 'dist/'];
+
+      const candidates = [];
+
+      // Prioritize GitHub Raw across ref variants and subfolders
+      for (const ref of refVariants) {
+        const enc = encodeURIComponent(ref);
+        for (const sub of subPaths) {
+          candidates.push({
+            label: sub ? `GitHub Raw (${ref}/${sub})` : `GitHub Raw (${ref})`,
+            baseUrl: `https://raw.githubusercontent.com/${REPO}/${enc}/${sub}`
+          });
+        }
+      }
+
+      // Secondary CDNs (in case GitHub Raw is blocked on other networks)
+      const primaryEnc = encodeURIComponent(selectedVersion);
+      candidates.push(
+        {
+          label: 'jsDelivr CDN',
+          baseUrl: `https://cdn.jsdelivr.net/gh/${REPO}@${primaryEnc}/`
+        },
+        {
+          label: 'Statically CDN',
+          baseUrl: `https://cdn.statically.io/gh/${REPO}/${primaryEnc}/`
+        }
+      );
+
+      if (selectedVersion === 'main') {
+        candidates.push({
+          label: 'GitHub Pages',
+          baseUrl: 'https://calebegudude.github.io/Chillest-Website/'
+        });
+      }
+
+      const failures = [];
+
+      for (const candidate of candidates) {
+        try {
+          updateSyncState('syncing', `Checking ${candidate.label}...`, false, 'Syncing...');
+          const testUrl = `${candidate.baseUrl}index.html?t=${Date.now()}`;
+          await detailedFetch(testUrl, `Verifying index.html via ${candidate.label}`);
+          if (requestId !== syncRequestId) return;
+
+          resolvedTag = tagLabel;
+          cdnBaseUrl = candidate.baseUrl;
+          activeCdnLabel = candidate.label;
+          updateSyncState('ready', `Synced (${resolvedTag} • ${activeCdnLabel})`, true, getDefaultLaunchButtonText());
+          return;
+        } catch (err) {
+          if (requestId !== syncRequestId) return;
+          failures.push({ candidate, err });
+        }
+      }
+
+      // If all CDNs failed, display complete combined diagnostics
+      const lastErr = failures[failures.length - 1]?.err;
+      const summaryMsg = failures
+        .map((f, i) => `${i + 1}) ${f.candidate.label}: ${f.err.message}`)
+        .join('\n');
+
+      const combinedError = new DetailedError(
+        `All file hosts failed for "${selectedVersion}":\n${summaryMsg}`,
+        {
+          url: failures.map(f => f.err.meta?.url).filter(Boolean).join(' | '),
+          status: lastErr?.meta?.status,
+          statusText: lastErr?.meta?.statusText,
+          hint: 'Both raw.githubusercontent.com and cdn.jsdelivr.net failed. Check internet connection or network filter rules.'
+        }
+      );
+
+      updateSyncState('error', `Sync failed (${lastErr?.meta?.status || lastErr?.name || 'Error'})`, false, 'Unavailable');
+      showErrorDetails('Verifying Release Files across CDNs', combinedError, {
+        selectedVersion
+      });
+    }
+
+    async function loadVersions(preserveSelection = false) {
+      const previousSelection = preserveSelection ? channelSelect.value : '';
+      reloadVersionsBtn.disabled = true;
+
+      try {
+        const releases = await loadAllReleases();
+        if (releases.length === 0) {
+          throw new DetailedError('No published releases or tags were found for this repository.', {
+            hint: 'You can still select "main branch (latest changes)" manually.'
+          });
+        }
+
+        const latestRelease = releases.find(release => !release.prerelease) || releases[0];
+        const orderedReleases = [
+          latestRelease,
+          ...releases.filter(release => release.tag_name !== latestRelease.tag_name)
+        ];
+
+        channelSelect.replaceChildren();
+        const versionGroup = document.createElement('optgroup');
+        versionGroup.label = 'Releases';
+        for (const release of orderedReleases) {
+          const option = document.createElement('option');
+          option.value = release.tag_name;
+          const releaseName = release.name?.trim() || release.tag_name;
+          option.textContent = release.tag_name === latestRelease.tag_name
+            ? `${releaseName} (Latest Release)`
+            : releaseName;
+          versionGroup.append(option);
+        }
+        channelSelect.append(versionGroup);
+
+        const mainOption = document.createElement('option');
+        mainOption.value = 'main';
+        mainOption.textContent = 'main branch (latest changes)';
+        channelSelect.append(mainOption);
+
+        channelSelect.value = orderedReleases.some(release => release.tag_name === previousSelection)
+          || previousSelection === 'main'
+          ? previousSelection
+          : latestRelease.tag_name;
+        channelSelect.disabled = false;
+        await syncTarget();
+      } catch (err) {
+        channelSelect.replaceChildren();
+        const versionGroup = document.createElement('optgroup');
+        versionGroup.label = 'Releases unavailable';
+        const unavailableOption = document.createElement('option');
+        unavailableOption.value = '';
+        unavailableOption.textContent = 'Could not load releases';
+        versionGroup.append(unavailableOption);
+        channelSelect.append(versionGroup);
+
+        const mainOption = document.createElement('option');
+        mainOption.value = 'main';
+        mainOption.textContent = 'main branch (latest changes)';
+        channelSelect.append(mainOption);
+
+        channelSelect.value = 'main';
+        channelSelect.disabled = false;
+        await syncTarget();
+        showErrorDetails('Loading Releases List (Fallback to main)', err, { selectedVersion: 'main' });
+      } finally {
+        reloadVersionsBtn.disabled = false;
+      }
+    }
+
+    // Helper to fetch versions.json from any available CDN
+    async function loadVersionsFromManifest() {
+      const manifestUrls = [
+        `https://raw.githubusercontent.com/${REPO}/main/versions.json?t=${Date.now()}`,
+        `https://cdn.jsdelivr.net/gh/${REPO}@main/versions.json?t=${Date.now()}`,
+        `https://cdn.statically.io/gh/${REPO}/main/versions.json?t=${Date.now()}`
+      ];
+
+      let lastErr;
+      for (const url of manifestUrls) {
+        try {
+          const res = await detailedFetch(url, 'Fetching versions.json Manifest');
+          const tags = await res.json();
+
+          if (!Array.isArray(tags) || tags.length === 0) {
+            throw new DetailedError('versions.json is empty or not an array.', { url });
+          }
+
+          return tags
+            .filter(tag => typeof tag === 'string' && tag.trim())
+            .map(tag => ({
+              tag_name: tag.trim(),
+              name: tag.trim(),
+              prerelease: false,
+              published_at: null
+            }));
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      throw lastErr || new DetailedError('All versions.json manifest sources failed.');
+    }
+
+    async function loadAllReleases() {
+      const cacheKey = `releases_cache_${REPO}`;
+      const errors = [];
+
+      // 1. Primary: GitHub REST API
+      try {
+        const releases = [];
+        let page = 1;
+        let pageReleases;
+
+        do {
+          const url = `https://api.github.com/repos/${REPO}/releases?per_page=100&page=${page}&t=${Date.now()}`;
+          const response = await detailedFetch(url, `Fetching Releases (GitHub API Page ${page})`);
+          pageReleases = await response.json();
+          releases.push(...pageReleases);
+          page += 1;
+        } while (pageReleases.length === 100);
+
+        const formatted = releases
+          .filter(release => typeof release.tag_name === 'string' && release.tag_name.trim())
+          .sort((a, b) => Date.parse(b.published_at || b.created_at) - Date.parse(a.published_at || a.created_at));
+
+        if (formatted.length > 0) {
+          try { localStorage.setItem(cacheKey, JSON.stringify(formatted)); } catch (_) {}
+          return formatted;
+        }
+      } catch (githubErr) {
+        errors.push(`1) GitHub API: ${githubErr.message}`);
+      }
+
+      // 2. Fallback A: jsDelivr Data API
+      try {
+        const jsdelivrUrl = `https://data.jsdelivr.com/v1/packages/gh/${REPO}?t=${Date.now()}`;
+        const res = await detailedFetch(jsdelivrUrl, 'Fetching Versions (jsDelivr)');
+        const data = await res.json();
+
+        if (!data || !Array.isArray(data.versions)) {
+          throw new DetailedError('jsDelivr response missing versions array.', { url: jsdelivrUrl });
+        }
+
+        const latestTag = data.tags?.latest || null;
+        const formatted = data.versions.map((v, index) => ({
+          tag_name: v.version,
+          name: v.version,
+          prerelease: latestTag ? v.version !== latestTag && index === 0 : false,
+          published_at: null
+        }));
+
+        if (formatted.length > 0) {
+          try { localStorage.setItem(cacheKey, JSON.stringify(formatted)); } catch (_) {}
+          return formatted;
+        }
+      } catch (jsdelivrErr) {
+        errors.push(`2) jsDelivr API: ${jsdelivrErr.message}`);
+      }
+
+      // 3. Fallback B: versions.json manifest
+      try {
+        const manifestReleases = await loadVersionsFromManifest();
+        if (manifestReleases.length > 0) {
+          try { localStorage.setItem(cacheKey, JSON.stringify(manifestReleases)); } catch (_) {}
+          return manifestReleases;
+        }
+      } catch (manifestErr) {
+        errors.push(`3) versions.json Manifest: ${manifestErr.message}`);
+      }
+
+      // 4. Fallback C: Last known good list saved in browser localStorage
+      try {
+        const cachedRaw = localStorage.getItem(cacheKey);
+        if (cachedRaw) {
+          const cachedReleases = JSON.parse(cachedRaw);
+          if (Array.isArray(cachedReleases) && cachedReleases.length > 0) {
+            return cachedReleases;
+          }
+        }
+        errors.push('4) LocalStorage Cache: Empty (no previous successful load on this browser)');
+      } catch (cacheErr) {
+        errors.push(`4) LocalStorage Cache: ${cacheErr.message}`);
+      }
+
+      throw new DetailedError(
+        `All 4 version sources failed:\n${errors.join('\n')}`,
+        {
+          hint: 'Every online source and local cache failed. Check network restrictions or ensure versions.json exists in the main branch.'
+        }
+      );
+    }
+
+    // Downloads index.html and inlines relative CSS & JS assets
+    async function buildBundledHtml(launchBaseUrl) {
+      const fetchUrl = `${launchBaseUrl}index.html?t=${Date.now()}`;
+      const response = await detailedFetch(fetchUrl, `Downloading index.html (${activeCdnLabel})`);
+
+      const rawHtml = await response.text();
+      if (!rawHtml || !rawHtml.trim()) {
+        throw new DetailedError('Downloaded index.html was completely empty.', { url: fetchUrl });
+      }
+
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(rawHtml, 'text/html');
+
+      const resolveAssetUrl = (path) => {
+        if (!path || /^(https?:|data:|blob:|\/\/)/i.test(path)) return null;
+        const cleanPath = path.replace(/^\.?\//, '');
+        return `${launchBaseUrl}${cleanPath}`;
+      };
+
+      // 1. Inline all relative <link rel="stylesheet" href="...">
+      const stylesheetLinks = Array.from(doc.querySelectorAll('link[rel="stylesheet"][href]'));
+      await Promise.all(stylesheetLinks.map(async (link) => {
+        const assetUrl = resolveAssetUrl(link.getAttribute('href'));
+        if (!assetUrl) return;
+        try {
+          const cssRes = await detailedFetch(`${assetUrl}?t=${Date.now()}`, `Inlining CSS (${link.getAttribute('href')})`);
+          const cssText = await cssRes.text();
+          const styleEl = doc.createElement('style');
+          styleEl.textContent = cssText;
+          link.replaceWith(styleEl);
+        } catch (cssErr) {
+          console.warn('Could not inline stylesheet:', assetUrl, cssErr);
+        }
+      }));
+
+      // 2. Inline all relative <script src="...">
+      const externalScripts = Array.from(doc.querySelectorAll('script[src]'));
+      for (const oldScript of externalScripts) {
+        const assetUrl = resolveAssetUrl(oldScript.getAttribute('src'));
+        if (!assetUrl) continue;
+        try {
+          const jsRes = await detailedFetch(`${assetUrl}?t=${Date.now()}`, `Inlining JS (${oldScript.getAttribute('src')})`);
+          const jsText = await jsRes.text();
+          const inlineScript = doc.createElement('script');
+          if (oldScript.type) inlineScript.type = oldScript.type;
+          inlineScript.textContent = jsText;
+          oldScript.replaceWith(inlineScript);
+        } catch (jsErr) {
+          console.warn('Could not inline script:', assetUrl, jsErr);
+        }
+      }
+
+      // Keep <base> for images, audio, and fetch() calls inside the site
+      let baseEl = doc.querySelector('base');
+      if (!baseEl) {
+        baseEl = doc.createElement('base');
+        doc.head.prepend(baseEl);
+      }
+      baseEl.href = launchBaseUrl;
+
+      return '<!DOCTYPE html>\n' + doc.documentElement.outerHTML;
+    }
+
+    channelSelect.addEventListener('change', syncTarget);
+    launchModeSelect.addEventListener('change', () => {
+      if (!launchBtn.disabled && resolvedTag) {
+        launchBtn.textContent = getDefaultLaunchButtonText();
+      }
+    });
+    reloadVersionsBtn.addEventListener('click', () => loadVersions(true));
+    loadVersions();
+
+    launchBtn.addEventListener('click', async () => {
+      if (!resolvedTag || launchBtn.disabled) return;
+      const launchVersion = resolvedTag;
+      const launchBaseUrl = cdnBaseUrl;
+      const mode = launchModeSelect.value;
+
+      // Mode 1: Overwrite the current tab's HTML, CSS, and JS
+      if (mode === 'current') {
+        try {
+          updateSyncState('syncing', 'Downloading & bundling assets...', false, 'Overwriting...');
+          const finalHtml = await buildBundledHtml(launchBaseUrl);
+
+          document.open();
+          document.write(finalHtml);
+          document.close();
+        } catch (err) {
+          if (launchVersion === resolvedTag) {
+            updateSyncState('error', `Overwrite failed (${err.meta?.status || err.name})`, false, 'Unavailable');
+            showErrorDetails('Overwriting Current Tab', err, {
+              selectedVersion: channelSelect.value,
+              launchMode: mode,
+              resolvedTag: launchVersion,
+              cdnBaseUrl: launchBaseUrl
+            });
+          }
+        }
+        return;
+      }
+
+      // Mode 2: Open in a new about:blank tab
+      let win;
+      try {
+        win = window.open('about:blank', '_blank');
+      } catch (openErr) {
+        updateSyncState('error', 'Popup blocked / error', false, 'Blocked');
+        showErrorDetails('Opening about:blank Window', openErr, {
+          selectedVersion: channelSelect.value,
+          launchMode: mode,
+          resolvedTag: launchVersion,
+          cdnBaseUrl: launchBaseUrl
+        });
+        return;
+      }
+
+      if (!win) {
+        updateSyncState('error', 'Popup blocked', false, 'Blocked');
+        showErrorDetails('Opening about:blank Window', new DetailedError('window.open("about:blank", "_blank") returned null.', {
+          hint: 'Browser popup blocker prevented opening a new tab/window. Allow popups for this site and try again.'
+        }), {
+          selectedVersion: channelSelect.value,
+          launchMode: mode,
+          resolvedTag: launchVersion,
+          cdnBaseUrl: launchBaseUrl
+        });
+        alert('Please allow popups to open the site.');
+        return;
+      }
+
+      try {
+        updateSyncState('syncing', 'Downloading & bundling assets...', false, 'Launching...');
+        const finalHtml = await buildBundledHtml(launchBaseUrl);
+
+        try {
+          win.document.open();
+          win.document.write(finalHtml);
+          win.document.close();
+        } catch (domErr) {
+          throw new DetailedError(`Failed writing HTML into about:blank window: ${domErr.message}`, {
+            hint: 'The new window may have been closed immediately or blocked by browser security policies.'
+          });
+        }
+        
+        if (launchVersion === resolvedTag) {
+          updateSyncState('ready', `Synced (${launchVersion} • ${activeCdnLabel})`, true, getDefaultLaunchButtonText());
+        }
+      } catch (err) {
+        if (win && !win.closed) {
+          try { win.close(); } catch (_) {}
+        }
+        if (launchVersion === resolvedTag) {
+          updateSyncState('error', `Launch failed (${err.meta?.status || err.name})`, false, 'Unavailable');
+          showErrorDetails('Launching Site into about:blank', err, {
+            selectedVersion: channelSelect.value,
+            launchMode: mode,
+            resolvedTag: launchVersion,
+            cdnBaseUrl: launchBaseUrl
+          });
+        }
+      }
+    });
+  </script>
+
+</body>
+</html>
